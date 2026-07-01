@@ -1,0 +1,17 @@
+{
+  "name": "pico-park-clone",
+  "version": "1.0.0",
+  "description": "A Pico Park clone using WebRTC multiplayer with PeerJS",
+  "main": "index.html",
+  "scripts": {
+    "dev": "vite --host",
+    "start": "node start.js",
+    "build": "vite build",
+    "preview": "vite preview",
+    "peer-server": "peerjs --port 9000 --path / --allow_discovery"
+  },
+  "devDependencies": {
+    "peer": "^1.0.2",
+    "vite": "^5.0.0"
+  }
+}

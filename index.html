@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="./assets/imgs/favicon.png">
+    <title>Pico Park Multiplayer Lobby</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1b1b22 0%, #121214 100%);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: #e1e1e6;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            background: rgba(32, 32, 36, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 40px;
+            width: 450px;
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        h1 {
+            font-size: 28px;
+            text-align: center;
+            margin: 0 0 8px 0;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        h1 span {
+            background: linear-gradient(90deg, #ff8a00, #e52e71);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .lobby-logo {
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+        }
+        .subtitle {
+            text-align: center;
+            color: #8f8f9e;
+            font-size: 14px;
+            margin: 0;
+        }
+        .divider {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.08);
+            margin: 8px 0;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        label {
+            font-size: 13px;
+            color: #a8a8b3;
+            font-weight: 500;
+        }
+        input {
+            background: #121214;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 12px 14px;
+            font-size: 15px;
+            color: #fff;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus {
+            border-color: #ff8a00;
+        }
+        .btn {
+            border: none;
+            border-radius: 8px;
+            padding: 14px 20px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .btn-primary {
+            background: linear-gradient(90deg, #ff8a00, #e52e71);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(229, 46, 113, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(229, 46, 113, 0.4);
+        }
+        .editor-link {
+            text-align: center;
+            font-size: 13px;
+            color: #8f8f9e;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .editor-link:hover {
+            color: #ff8a00;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>
+            <img src="./assets/imgs/favicon.png" class="lobby-logo" alt="Icon">
+            <span>Pico Park</span>
+            <img src="./assets/imgs/favicon.png" class="lobby-logo" alt="Icon">
+        </h1>
+        <p class="subtitle">Local Network Multiplayer Edition</p>
+        
+        <div class="divider"></div>
+
+        <div class="form-group">
+            <label for="usernameInput">Your Name:</label>
+            <input type="text" id="usernameInput" placeholder="Choose a username..." style="text-align: center;">
+        </div>
+
+        <button class="btn btn-primary" onclick="joinGame()">Join Room</button>
+
+        <div class="divider"></div>
+
+        <a href="./lvl.html" class="editor-link">[Open Level Editor]</a>
+    </div>
+
+    <script>
+        const adjectives = ["Happy", "Fast", "Sneaky", "Brave", "Chubby", "Crazy", "Silly", "Cool", "Tiny", "Wild"];
+        const animals = ["Cat", "Bunny", "Fox", "Panda", "Koala", "Hamster", "Otter", "Puppy", "Kitten", "Tiger"];
+        
+        // Load or generate random username
+        let username = localStorage.getItem("username");
+        if (!username) {
+            username = `${adjectives[Math.floor(Math.random() * adjectives.length)]} ${animals[Math.floor(Math.random() * adjectives.length)]}`;
+            localStorage.setItem("username", username);
+        }
+        document.getElementById("usernameInput").value = username;
+
+        // Save username on change
+        document.getElementById("usernameInput").addEventListener("input", (e) => {
+            localStorage.setItem("username", e.target.value.trim() || "Player");
+        });
+
+        // Trigger join on Enter key
+        document.getElementById("usernameInput").addEventListener("keypress", (e) => {
+            if (e.key === "Enter") joinGame();
+        });
+
+        function joinGame() {
+            const name = document.getElementById("usernameInput").value.trim();
+            if (!name) {
+                alert("Please enter a username.");
+                return;
+            }
+            localStorage.setItem("username", name);
+            window.location.href = `./game.html?join=PICO`;
+        }
+    </script>
+</body>
+</html>

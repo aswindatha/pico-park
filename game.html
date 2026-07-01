@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="./libs/common.js"></script>
+    <script src="./libs/matter.min.js"></script>
+    <script src="./libs/matterjsRaycast.js"></script>
+    <script src="./libs/peer.js"></script>
+    <script src="libs/words.js"></script>
+
+    <link rel="icon" href="./assets/imgs/favicon.png">
+    <title id="title">Pico Park Lobby</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+
+    <style>
+        @font-face {
+            font-family: squareforced;
+            src: local('FORCEDSQUARE'), url(./assets/FORCEDSQUARE.ttf) format('truetype');
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg-deep: #0a0a10;
+            --bg-card: rgba(16, 16, 26, 0.97);
+            --bg-input: rgba(255,255,255,0.04);
+            --border: rgba(255,255,255,0.08);
+            --accent1: #ff8a00;
+            --accent2: #e52e71;
+            --accent-blue: #4f9eff;
+            --text-primary: #f0f0f8;
+            --text-muted: #7a7a9a;
+            --green: #00d474;
+            --red: #e52e71;
+            --glow-orange: rgba(255,138,0,0.25);
+            --glow-pink: rgba(229,46,113,0.2);
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: var(--bg-deep);
+            font-family: 'Inter', system-ui, sans-serif;
+            color: var(--text-primary);
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(ellipse 80% 60% at 20% 20%, rgba(79,158,255,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 80% at 80% 80%, rgba(229,46,113,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,138,0,0.04) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 200;
+        }
+
+        .overlay a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            background: rgba(255,255,255,0.05);
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-right: 8px;
+        }
+        .overlay a:hover {
+            color: var(--text-primary);
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.2);
+        }
+
+        #menu {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            overflow-y: auto;
+            padding: 80px 20px 20px;
+        }
+
+        .lobby-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 0;
+            width: 520px;
+            max-width: 100%;
+            box-shadow: 0 0 0 1px rgba(255,255,255,0.03), 0 40px 80px rgba(0,0,0,0.7), 0 0 60px var(--glow-pink);
+            backdrop-filter: blur(20px);
+            overflow: hidden;
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(24px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Header banner */
+        .lobby-header {
+            background: linear-gradient(135deg, #0e0e18 0%, #141428 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 24px 32px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .lobby-header::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,138,0,0.05), transparent);
+            animation: shimmer 3s infinite;
+        }
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .lobby-title {
+            font-family: 'squareforced', 'Space Grotesk', sans-serif;
+            font-size: 26px;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            position: relative;
+            z-index: 1;
+        }
+        .lobby-title span {
+            background: linear-gradient(90deg, var(--accent1), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .lobby-logo { width: 32px; height: 32px; object-fit: contain; }
+
+        .room-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            background: rgba(255,138,0,0.1);
+            border: 1px solid rgba(255,138,0,0.25);
+            border-radius: 20px;
+            padding: 4px 14px 4px 10px;
+            font-size: 12px;
+            color: var(--accent1);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            position: relative;
+            z-index: 1;
+        }
+        .room-pill-dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 6px var(--green);
+            animation: blink 1.5s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* Card body */
+        .lobby-body { padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 20px; }
+
+        .section-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+        }
+
+        /* Name input */
+        .name-input-wrap { position: relative; }
+        .name-input-wrap input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 11px 14px;
+            font-size: 15px;
+            color: var(--text-primary);
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            font-family: inherit;
+        }
+        .name-input-wrap input:focus {
+            border-color: var(--accent1);
+            box-shadow: 0 0 0 3px rgba(255,138,0,0.12);
+        }
+
+        /* Color palette */
+        .color-palette { display: flex; gap: 8px; flex-wrap: wrap; }
+        .color-btn {
+            width: 44px;
+            height: 48px;
+            background-image: url("./assets/imgs/atlas.png");
+            background-repeat: no-repeat;
+            background-color: transparent;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+            position: relative;
+            overflow: hidden;
+        }
+        .color-btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(255,255,255,0);
+            transition: background 0.15s;
+        }
+        .color-btn:hover { transform: scale(1.12); border-color: rgba(255,255,255,0.35); }
+        .color-btn.selected {
+            border-color: var(--accent1);
+            box-shadow: 0 0 0 3px var(--glow-orange), 0 0 12px var(--glow-orange);
+            transform: scale(1.12);
+        }
+
+        /* Ready button */
+        .ready-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .btn-ready {
+            flex: 1;
+            border: none;
+            border-radius: 10px;
+            padding: 11px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-primary);
+            font-family: inherit;
+        }
+        .btn-ready:hover { background: rgba(255,255,255,0.1); }
+        .btn-ready.is-ready {
+            background: rgba(0, 212, 116, 0.12);
+            border-color: rgba(0, 212, 116, 0.35);
+            color: var(--green);
+        }
+
+        .ready-pill {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+        .ready-pill.not-ready { background: rgba(229,46,113,0.12); border: 1px solid rgba(229,46,113,0.3); color: var(--red); }
+        .ready-pill.is-ready  { background: rgba(0,212,116,0.12);  border: 1px solid rgba(0,212,116,0.3);  color: var(--green); }
+
+        /* Divider */
+        .divider { height: 1px; background: var(--border); }
+
+        /* Players list */
+        .players-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 160px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .players-list::-webkit-scrollbar { width: 4px; }
+        .players-list::-webkit-scrollbar-track { background: transparent; }
+        .players-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+        .player-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 13px;
+            transition: background 0.2s;
+        }
+        .player-row:hover { background: rgba(255,255,255,0.05); }
+        .player-row.is-me { border-color: rgba(255,138,0,0.3); background: rgba(255,138,0,0.05); }
+
+        .player-info { display: flex; align-items: center; gap: 10px; }
+        .player-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow: 0 0 6px currentColor;
+        }
+        .player-name { font-weight: 500; }
+        .player-tag {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-weight: 600;
+            background: rgba(255,255,255,0.07);
+            padding: 2px 7px;
+            border-radius: 8px;
+        }
+
+        .badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 12px;
+            white-space: nowrap;
+        }
+        .badge-ready { background: rgba(0,212,116,0.12); border: 1px solid rgba(0,212,116,0.3); color: var(--green); }
+        .badge-not-ready { background: rgba(229,46,113,0.12); border: 1px solid rgba(229,46,113,0.3); color: var(--red); }
+
+        /* Host actions */
+        .host-section { display: flex; flex-direction: column; gap: 12px; }
+
+        .level-select-wrap select {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 11px 14px;
+            font-size: 14px;
+            color: var(--text-primary);
+            outline: none;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            font-family: inherit;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a7a9a' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 36px;
+        }
+        .level-select-wrap select:focus { border-color: var(--accent1); }
+        .level-select-wrap select option,
+        .level-select-wrap select optgroup { background: #111120; color: var(--text-primary); }
+
+        .btn-start {
+            width: 100%;
+            border: none;
+            border-radius: 10px;
+            padding: 14px 24px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: linear-gradient(135deg, var(--accent1), var(--accent2));
+            color: #fff;
+            box-shadow: 0 4px 20px var(--glow-pink);
+            font-family: inherit;
+            letter-spacing: 0.3px;
+        }
+        .btn-start:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px var(--glow-pink);
+        }
+        .btn-start:disabled {
+            background: rgba(255,255,255,0.06);
+            color: var(--text-muted);
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .waiting-text {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-style: italic;
+            animation: pulse 1.5s infinite alternate;
+        }
+        @keyframes pulse { from { opacity: 0.6; } to { opacity: 1; } }
+
+        /* Client waiting banner */
+        .client-waiting {
+            background: rgba(79,158,255,0.06);
+            border: 1px solid rgba(79,158,255,0.2);
+            border-radius: 10px;
+            padding: 14px 16px;
+            text-align: center;
+        }
+        .client-waiting p { color: var(--accent-blue); font-size: 14px; font-weight: 500; }
+    </style>
+</head>
+
+<body>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        var urlData = {
+            host: urlParams.get('host') === 'true',
+            join: urlParams.get('join'),
+            name: urlParams.get('name')
+        };
+    </script>
+
+    <canvas id="c" style="display: none;"></canvas>
+
+    <div class="overlay">
+        <a href="./index.html">← Home</a>
+        <a style="display: none;" id="restartLevel" href="#" onClick="(function(){
+            mainGame.levelHandler.setLevel(mainGame.levelHandler.currentLevel.name)
+            return false;
+        })();return false;">↺ Restart</a>
+    </div>
+
+    <script src="./src/multiplayer.js"></script>
+    <script src="./src/buttons.js"></script>
+    <script src="./src/door.js"></script>
+    <script src="./src/trigger.js"></script>
+    <script src="./src/blocks.js"></script>
+    <script src="./src/lasers.js"></script>
+    <script src="./src/jumppad.js"></script>
+
+    <script src="./src/levels.js"></script>
+    <script src="./src/level.js"></script>
+
+    <script src="./src/matterInit.js"></script>
+    <script src="./src/atlasSetup.js"></script>
+
+    <script src="src/syncController.js"></script>
+
+    <script src="./src/controls.js"></script>
+    <script src="./src/update.js"></script>
+
+    <script src="./src/player.js"></script>
+    <script src="./src/render.js"></script>
+
+    <script src="./src/entity.js"></script>
+    <script src="src/particles.js"></script>
+
+    <script src="./src/game.js"></script>
+
+    <script src="./src/constraints.js"></script>
+
+    <script src="./src/host.js"></script>
+    <script src="./src/client.js"></script>
+
+    <script src="./src/menu.js"></script>
+
+    <div id="menu">
+        <div class="lobby-card">
+            <!-- Header -->
+            <div class="lobby-header">
+                <h1 class="lobby-title">
+                    <img src="./assets/imgs/favicon.png" class="lobby-logo" alt="">
+                    <span>Pico Park</span>
+                    <img src="./assets/imgs/favicon.png" class="lobby-logo" alt="">
+                </h1>
+                <div class="room-pill">
+                    <div class="room-pill-dot"></div>
+                    ROOM: <b id="roomCode">PICO</b>
+                </div>
+            </div>
+
+            <!-- Body -->
+            <div class="lobby-body">
+
+                <!-- Name + Character -->
+                <div>
+                    <p class="section-label">Your Profile</p>
+                    <div id="lobbySetup">
+                        <div style="margin-bottom:12px;">
+                            <div class="name-input-wrap">
+                                <input type="text" id="lobbyNameInput" placeholder="Your name...">
+                            </div>
+                        </div>
+                        <div style="margin-bottom:12px;">
+                            <p class="section-label" style="margin-bottom:8px;">Character</p>
+                            <div class="color-palette" id="colorPalette"></div>
+                        </div>
+                        <div class="ready-row">
+                            <button id="readyBtn" class="btn-ready">Mark Ready</button>
+                            <span id="readyStatusText" class="ready-pill not-ready">Not Ready</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <!-- Players list -->
+                <div>
+                    <p class="section-label">Players in Lobby</p>
+                    <div id="lobbyPlayersList" class="players-list"></div>
+                </div>
+
+                <div class="divider"></div>
+
+                <!-- Actions -->
+                <div class="lobby-actions">
+                    <!-- Host Actions -->
+                    <div id="hostActions" style="display: none;" class="host-section">
+                        <div class="level-select-wrap">
+                            <p class="section-label" style="margin-bottom:8px;">Select Level</p>
+                            <select id="levelSelect">
+                                <optgroup label="── Classic Levels ──">
+                                    <option value="one">Level 1</option>
+                                    <option value="two">Level 2</option>
+                                    <option value="three">Level 3</option>
+                                    <option value="four">Level 4</option>
+                                    <option value="five">Level 5</option>
+                                    <option value="six">Level 6</option>
+                                    <option value="seven">Level 7</option>
+                                    <option value="eight">Level 8</option>
+                                    <option value="nine">Level 9</option>
+                                    <option value="ten">Level 10</option>
+                                    <option value="eleven">Level 11</option>
+                                    <option value="tweleve">Level 12 (Hard)</option>
+                                    <option value="thirteen">Level 13</option>
+                                    <option value="fourteen">Level 14</option>
+                                    <option value="fifteen">Level 15</option>
+                                    <option value="sixteen">Level 16</option>
+                                    <option value="seventeen">Level 17</option>
+                                    <option value="eighteen">Level 18</option>
+                                    <option value="nineteen">Level 19</option>
+                                </optgroup>
+                                <optgroup label="── SADX Levels (Adaptive) ──">
+                                    <option value="sadx_1">SADX 1 — The Divide</option>
+                                    <option value="sadx_2">SADX 2 — Stairway</option>
+                                    <option value="sadx_3">SADX 3 — Laser Cross</option>
+                                    <option value="sadx_4">SADX 4 — Vault</option>
+                                    <option value="sadx_5">SADX 5 — The Squeeze</option>
+                                    <option value="sadx_6">SADX 6 — Mirror Run</option>
+                                    <option value="sadx_7">SADX 7 — Chain Gang</option>
+                                    <option value="sadx_8">SADX 8 — Scatter</option>
+                                    <option value="sadx_9">SADX 9 — The Gate</option>
+                                    <option value="sadx_10">SADX 10 — Exodus</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        <button id="startGameBtn" class="btn-start" disabled>Waiting for players...</button>
+                    </div>
+
+                    <!-- Client Actions -->
+                    <div id="clientActions" style="display: none;">
+                        <div class="client-waiting">
+                            <p>⏳ Waiting for host to start the game...</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.localfile = location.protocol == "file:"
+        function initGame() {
+            window.mainGame = new Game()
+
+            var player1 = mainGame.playerhandler.addPlayer({
+                controls: ["arrowleft", "arrowright", "arrowup", "arrowdown"],
+                keys: keys,
+            })
+
+            window.hostConnection; window.clientConnection
+            if (urlData.host) { hostConnection = new Host(mainGame); hostConnection.init() }
+            if (urlData.join) {
+                clientConnection = new Client(mainGame, player1); clientConnection.init(urlData.join)
+                document.getElementById("restartLevel").style.display = "none"
+            }
+            if (!urlData.host && !urlData.join) startGame()
+
+            setInterval(() => {
+                if (window.hostConnection) hostConnection.updateClients()
+                if (window.clientConnection) clientConnection.updateHost()
+            }, 10);
+
+            setInterval(() => {
+                mainGame.players.forEach((e) => { if (!e.onlinePlayer) e.updateKeys(keys) })
+            }, 5);
+        }
+
+        function startMainGame() {
+            mainGame.testInit()
+            mainGame.initRender()
+        }
+
+        function updateLobbyUI() {
+            const listContainer = document.getElementById("lobbyPlayersList");
+            if (!listContainer) return;
+
+            listContainer.innerHTML = "";
+            let allReady = true;
+
+            mainGame.players.forEach((player) => {
+                const isCurrentPlayer = (urlData.host && !player.onlinePlayer) ||
+                    (urlData.join && clientConnection && clientConnection.mainPlayer && player.body.id === clientConnection.mainPlayer.body.id);
+                const isHostPlayer = (urlData.host && !player.onlinePlayer) || (urlData.join && player.isHost);
+
+                let displayName = player.username || "Guest";
+
+                const row = document.createElement("div");
+                row.className = "player-row" + (isCurrentPlayer ? " is-me" : "");
+
+                const colorHex = {
+                    "red": "#e52e71", "blue": "#4f9eff", "yellow": "#ffd700",
+                    "green": "#00d474", "orange": "#ff8a00", "pink": "#ff69b4",
+                    "purple": "#a855f7", "gray": "#8a8a9a"
+                }[player.color] || "#ffffff";
+
+                const tags = [];
+                if (isCurrentPlayer) tags.push("You");
+                if (isHostPlayer) tags.push("Host");
+
+                row.innerHTML = `
+                    <div class="player-info">
+                        <div class="player-dot" style="background:${colorHex}; color:${colorHex};"></div>
+                        <span class="player-name">${displayName}</span>
+                        ${tags.map(t => `<span class="player-tag">${t}</span>`).join('')}
+                    </div>
+                    <span class="badge ${player.ready ? 'badge-ready' : 'badge-not-ready'}">
+                        ${player.ready ? '✓ Ready' : '○ Not Ready'}
+                    </span>
+                `;
+                listContainer.appendChild(row);
+
+                if (!player.ready) allReady = false;
+            });
+
+            if (urlData.host) {
+                const startBtn = document.getElementById("startGameBtn");
+                if (startBtn) {
+                    if (mainGame.players.length > 1 && allReady) {
+                        startBtn.disabled = false;
+                        startBtn.textContent = "🚀 Start Game";
+                    } else if (mainGame.players.length <= 1) {
+                        startBtn.disabled = true;
+                        startBtn.textContent = "Waiting for players...";
+                    } else {
+                        startBtn.disabled = true;
+                        startBtn.textContent = "Waiting for everyone to ready...";
+                    }
+                }
+            }
+        }
+
+        window.onload = () => {
+            _loadFont("squareforced")
+            initGame()
+
+            const nameInput = document.getElementById("lobbyNameInput");
+            const readyBtn = document.getElementById("readyBtn");
+            const readyStatusText = document.getElementById("readyStatusText");
+            const startBtn = document.getElementById("startGameBtn");
+
+            let currentName = urlData.name || localStorage.getItem("username") || "Player";
+            nameInput.value = currentName;
+
+            const mainPlayer = urlData.host ? mainGame.players[0] : (clientConnection ? clientConnection.mainPlayer : null);
+            if (mainPlayer) {
+                mainPlayer.username = currentName;
+                mainPlayer.ready = false;
+            }
+
+            nameInput.addEventListener("input", function () {
+                const newName = this.value.trim() || "Player";
+                localStorage.setItem("username", newName);
+                if (urlData.host && mainGame.players[0]) {
+                    mainGame.players[0].username = newName;
+                } else if (urlData.join && clientConnection) {
+                    clientConnection.username = newName;
+                    clientConnection.mainPlayer.username = newName;
+                    if (clientConnection.mainConn) {
+                        clientConnection.mainConn.send(JSON.stringify({ setUsername: newName }));
+                    }
+                }
+            });
+
+            const colorsList = ["red", "blue", "yellow", "green", "orange", "pink", "purple", "gray"];
+            const palette = document.getElementById("colorPalette");
+
+            let defaultColor = localStorage.getItem("playerColor");
+            if (!defaultColor || !colorsList.includes(defaultColor)) {
+                defaultColor = colorsList[Math.floor(Math.random() * colorsList.length)];
+                localStorage.setItem("playerColor", defaultColor);
+            }
+            if (mainPlayer) mainPlayer.color = defaultColor;
+
+            const colorOffsets = {
+                "red":    { x: 0,   y: 0 },
+                "blue":   { x: 0,   y: 252 },
+                "yellow": { x: 0,   y: 501 },
+                "green":  { x: 0,   y: 750 },
+                "orange": { x: 723, y: 0 },
+                "pink":   { x: 723, y: 252 },
+                "purple": { x: 723, y: 501 },
+                "gray":   { x: 723, y: 750 }
+            };
+
+            colorsList.forEach(color => {
+                const btn = document.createElement("button");
+                btn.className = "color-btn";
+                const offset = colorOffsets[color];
+                btn.style.backgroundPosition = `-${34 + offset.x}px -${56 + offset.y}px`;
+                btn.title = color.charAt(0).toUpperCase() + color.slice(1);
+                if (color === defaultColor) btn.classList.add("selected");
+
+                btn.onclick = () => {
+                    document.querySelectorAll(".color-btn").forEach(b => b.classList.remove("selected"));
+                    btn.classList.add("selected");
+                    localStorage.setItem("playerColor", color);
+                    if (urlData.host && mainGame.players[0]) {
+                        mainGame.players[0].color = color;
+                    } else if (urlData.join && clientConnection) {
+                        clientConnection.mainPlayer.color = color;
+                        if (clientConnection.mainConn) {
+                            clientConnection.mainConn.send(JSON.stringify({ selectColor: color }));
+                        }
+                    }
+                };
+                palette.appendChild(btn);
+            });
+
+            readyBtn.onclick = () => {
+                const p = urlData.host ? mainGame.players[0] : (clientConnection ? clientConnection.mainPlayer : null);
+                if (!p) return;
+                p.ready = !p.ready;
+                const isReady = p.ready;
+                readyBtn.classList.toggle("is-ready", isReady);
+                readyBtn.textContent = isReady ? "✓ Ready!" : "Mark Ready";
+                if (isReady) {
+                    readyStatusText.textContent = "Ready!";
+                    readyStatusText.className = "ready-pill is-ready";
+                } else {
+                    readyStatusText.textContent = "Not Ready";
+                    readyStatusText.className = "ready-pill not-ready";
+                }
+                if (urlData.join && clientConnection && clientConnection.mainConn) {
+                    clientConnection.mainConn.send(JSON.stringify({ setReady: isReady }));
+                }
+            };
+
+            if (urlData.host) {
+                document.getElementById("hostActions").style.display = "block";
+                startBtn.onclick = () => {
+                    const selectedLvl = document.getElementById("levelSelect").value;
+                    mainGame.selectedInitialLevel = selectedLvl;
+                    startGame();
+                    hostConnection.broadcast(JSON.stringify({ startGame: true, level: selectedLvl }));
+                };
+            } else if (urlData.join) {
+                document.getElementById("clientActions").style.display = "block";
+            }
+
+            setInterval(updateLobbyUI, 100);
+
+            let tempLevel = localStorage.getItem("tempLevel")
+            if (tempLevel != null) {
+                let levelString = `({${atob(tempLevel)}})`
+                document.getElementById("roomCode").innerHTML = "TEMP"
+                document.getElementById("title").textContent = "temp-level"
+                levels.tempLevel = eval(levelString)["tempName"]
+                mainGame.runTemp = true
+                localStorage.removeItem("tempLevel")
+            }
+        }
+
+        function setLevel(lvl) {
+            mainGame.renderer.levelTransistion(lvl)
+            if (window.hostConnection) {
+                hostConnection.broadcast(JSON.stringify({ setLevel: lvl }))
+            }
+        }
+    </script>
+
+</body>
+
+</html>
