@@ -287,12 +287,10 @@ class Connection2W {
   terminate(twC=false) {
     if (!twC) this.send(JSON.stringify({terminate:true}), true)
     setTimeout(() => {
-      this.connT2S.peer.destroy()
-      
+      if (this.connT2S && this.connT2S.peer) this.connT2S.peer.destroy()
     }, 500);
     setTimeout(() => {
-      this.connS2T.peer.destroy()
-      
+      if (this.connS2T && this.connS2T.peer) this.connS2T.peer.destroy()
     }, 500);
 
     this.e.onDisconnection("terminated")

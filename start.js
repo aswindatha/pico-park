@@ -87,8 +87,9 @@ viteProcess.stdout.on('data', (data) => {
       console.log('\n\x1b[36m%s\x1b[0m', '==================================================================');
       console.log('\x1b[36m%s\x1b[0m', '   🎮   PICO PARK CLONE LOCAL MULTIPLAYER STARTED   🎮');
       console.log('\x1b[36m%s\x1b[0m', '==================================================================');
+      console.log('\x1b[33m%s\x1b[0m', `  ⚠️  CRITICAL FOR MULTIPLAYER: Host MUST use the Network IP link!`);
       console.log('\x1b[32m%s\x1b[0m', `  👉 Link 1 (Host - Open first on host laptop):`);
-      console.log('\x1b[32m%s\x1b[0m', `     http://localhost:${port}/game.html?host=true\n`);
+      console.log('\x1b[32m%s\x1b[0m', `     http://${localIp}:${port}/game.html?host=true\n`);
       console.log('\x1b[35m%s\x1b[0m', `  👉 Link 2 (Player Join Link - Share with other laptops):`);
       console.log('\x1b[35m%s\x1b[0m', `     http://${localIp}:${port}/\n`);
       console.log('\x1b[36m%s\x1b[0m', `  👉 Signaling Server: http://${localIp}:9000/`);
