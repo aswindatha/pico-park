@@ -1,4 +1,5 @@
 const { spawn } = require('child_process');
+const http = require('http');
 const os = require('os');
 
 // Helper to get local IP address
@@ -45,6 +46,20 @@ peerProcess.stderr.on('data', (data) => {
   } else {
     process.stderr.write(data);
   }
+});
+
+// Serve peerjs-config.js so every browser always uses the network IP for signaling
+const configServer = http.createServer((req, res) => {
+  if (req.url === '/peerjs-config.js') {
+    res.writeHead(200, { 'Content-Type': 'application/javascript', 'Access-Control-Allow-Origin': '*' });
+    res.end(`window.PEERJS_HOST = "${localIp}"; window.PEERJS_PORT = 9000;`);
+  } else {
+    res.writeHead(404);
+    res.end();
+  }
+});
+configServer.listen(9001, '0.0.0.0', () => {
+  // silent
 });
 
 // Start Vite Server

@@ -29,20 +29,24 @@ class Connection {
   }
   initialize(id=null) {
       this.joining = id
-    // Create own peer object with connection to PeerJS server (cloud or local)
+    // Use the injected network IP so that both host (localhost) and
+    // players (192.168.x.x) always point to the same PeerJS signaling server.
+    const signalingHost = window.PEERJS_HOST || window.location.hostname;
+    const signalingPort = window.PEERJS_PORT || 9000;
     const hostname = window.location.hostname;
-    const isLocal = hostname === 'localhost' || hostname === '127.0.0.1' || hostname.startsWith('192.168.') || hostname.startsWith('10.') || hostname.startsWith('172.16.') || hostname.startsWith('172.17.') || hostname.startsWith('172.18.') || hostname.startsWith('172.19.') || hostname.startsWith('172.2') || hostname.startsWith('172.3');
+    const isLocal = hostname === 'localhost' || hostname === '127.0.0.1' || hostname.startsWith('192.168.') || hostname.startsWith('10.') || hostname.startsWith('172.');
 
     const peerOptions = {
-      debug: 2,
+      debug: 0,
     };
 
-    if (isLocal) {
-      peerOptions.host = hostname;
-      peerOptions.port = 9000;
+    if (isLocal || window.PEERJS_HOST) {
+      peerOptions.host = signalingHost;
+      peerOptions.port = signalingPort;
       peerOptions.path = '/';
-      peerOptions.secure = window.location.protocol === 'https:';
+      peerOptions.secure = false;
     }
+
 
     this.peer = new Peer(this.vanityId, peerOptions);
 

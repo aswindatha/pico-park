@@ -5,7 +5,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+    <script>
+        // Load PeerJS signaling config (network IP) from the config server.
+        // This ensures both host (localhost) and players (192.168.x.x) 
+        // always use the same PeerJS signaling server IP.
+        (function() {
+            var hosts = [window.location.hostname, 'localhost'];
+            for (var i = 0; i < hosts.length; i++) {
+                try {
+                    var xhr = new XMLHttpRequest();
+                    xhr.open('GET', 'http://' + hosts[i] + ':9001/peerjs-config.js', false); // sync
+                    xhr.send();
+                    if (xhr.status === 200) {
+                        eval(xhr.responseText);
+                        break;
+                    }
+                } catch(e) {}
+            }
+        })();
+    </script>
     <script src="./libs/common.js"></script>
+
     <script src="./libs/matter.min.js"></script>
     <script src="./libs/matterjsRaycast.js"></script>
     <script src="./libs/peer.js"></script>
